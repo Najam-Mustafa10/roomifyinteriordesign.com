@@ -1,0 +1,6 @@
+{
+  "name": "Roomify — Interior Design & Designer Hiring",
+  "description": "Transform Your Space, Elevate Your Lifestyle. Explore curated interior designs in PKR, hire professional interior designers in Sahiwal, and receive AI-powered room recommendations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1124 @@
+# Roomify – AI-Powered Interior Design & Designer Hiring Website
+
+## 1. Project Overview
+
+Develop a complete, professional, modern, responsive, and fully dynamic interior design website named **Roomify**.
+
+Roomify is an online interior design platform based in Sahiwal, Punjab, Pakistan. It allows customers to explore interior designs, select their favorite design, hire professional interior designers, confirm project requirements, make payments in Pakistani Rupees (PKR), and track their interior design projects online.
+
+The website must include an intelligent AI Interior Design Assistant that analyzes uploaded room photographs and recommends suitable, attractive, practical, and budget-friendly interior designs.
+
+Build a complete working website, not just a static frontend or UI prototype.
+
+## 2. Business Information
+
+- Website Name: Roomify
+- Tagline: Transform Your Space, Elevate Your Lifestyle
+- Location: Sahiwal, Punjab, Pakistan
+- Contact Number: 03181824291
+- Email: info@roomify.pk (placeholder business email; configure before launch)
+- Currency: Pakistani Rupees (PKR)
+- Business Type: Interior Design and Professional Designer Hiring Platform
+- Service Area: Sahiwal and surrounding areas
+
+## 3. Technologies
+
+Use the following technologies:
+
+**Frontend:**
+- HTML5
+- CSS3
+- JavaScript
+- Bootstrap
+- Font Awesome Icons
+- AJAX
+
+**Backend:**
+- PHP
+- MySQL Database
+
+**AI Integration:**
+- Image-capable AI API
+- PHP-based secure API integration
+- Image analysis and interior design recommendations
+- Database-based design matching
+
+**Development Environment:**
+- XAMPP
+- Visual Studio Code
+- phpMyAdmin
+
+Do not use React, Node.js, or Laravel. Keep the project easy to understand, maintain, and run using XAMPP.
+
+## 4. Website Theme and UI Design
+
+Create a premium, elegant, modern, and visually attractive interior design theme.
+
+Use the following color palette:
+
+- Primary Forest Green: #12372A
+- Secondary Olive Green: #436850
+- Light Sage Green: #ADBC9F
+- Cream Background: #FBF7EF
+- Gold Accent: #C6A66B
+- White: #FFFFFF
+- Dark Text: #222222
+
+Use:
+
+- Large high-quality interior design images.
+- Professional typography using Playfair Display and Poppins.
+- Elegant buttons.
+- Rounded design cards.
+- Smooth hover effects.
+- Subtle animations.
+- Soft shadows.
+- Responsive navigation bar.
+- Modern dashboard layouts.
+- Loading indicators.
+- Toast notifications.
+- Professional icons.
+- Consistent spacing and attractive layouts.
+
+Avoid excessive gradients, unnecessary animations, and overcrowded layouts.
+
+Make every page fully responsive for desktop, laptop, tablet, and mobile devices.
+
+## 5. User Roles
+
+Create three separate user roles.
+
+### Customer
+
+Customers can:
+
+- Register and log in.
+- Manage their profiles.
+- Explore interior designs.
+- Search and filter designs.
+- Save favorite designs.
+- Use the AI assistant.
+- Upload room photographs.
+- Select designs.
+- Hire professional designers.
+- Request customized designs.
+- Submit project requirements.
+- Make payments.
+- Track project progress.
+- Communicate with assigned designers.
+- Download invoices.
+- Submit ratings and reviews.
+- Contact customer support.
+
+### Interior Designer
+
+Designers can:
+
+- Register and submit professional details.
+- Create and manage their profiles.
+- Upload portfolio images.
+- Add experience and specializations.
+- Manage service charges.
+- Set availability.
+- Receive booking requests.
+- Accept or reject project requests.
+- Prepare project quotations.
+- Update project progress.
+- Upload project images.
+- Communicate with customers.
+- View completed projects.
+- View earnings and payment history.
+
+Designer accounts must require admin approval before appearing publicly.
+
+### Administrator
+
+The administrator can:
+
+- Manage the complete website.
+- Manage customers.
+- Approve or reject designers.
+- Manage interior designs.
+- Manage design categories.
+- Manage bookings.
+- Manage projects.
+- Verify payments.
+- Manage reviews.
+- Manage quotations.
+- Manage AI recommendations.
+- Manage contact messages.
+- Manage website content.
+- View reports and analytics.
+- Update website settings.
+
+## 6. Navigation Bar
+
+Create a professional sticky navigation bar containing:
+
+- Roomify Logo
+- Home
+- Interior Designs
+- Categories
+- Hire Designer
+- AI Assistant
+- How It Works
+- About Us
+- Contact Us
+- Favorites
+- Login
+- Register
+
+After login, replace login and registration buttons with a user profile dropdown containing Dashboard, My Projects, Settings, and Logout.
+
+## 7. Home Page
+
+Create an attractive homepage with the following sections.
+
+### Hero Section
+
+Use a large, high-quality modern living room image.
+
+Main Heading:
+
+"Design Your Dream Space with Roomify"
+
+Description:
+
+"Discover beautiful interior designs, hire professional designers, and transform your space with intelligent AI-powered recommendations."
+
+Add three buttons:
+
+- Explore Designs
+- Hire a Designer
+- Try AI Assistant
+
+### Popular Categories
+
+Display attractive image cards for:
+
+- Living Room
+- Bedroom
+- TV Lounge
+- Kitchen
+- Dining Room
+- Bathroom
+- Gaming Room
+- Kids Room
+- Home Office
+- Drawing Room
+- Study Room
+- Outdoor Spaces
+
+Each category must open its own dynamic design listing page.
+
+### Featured Interior Designs
+
+Display at least eight featured designs retrieved dynamically from the database.
+
+Every design card must include:
+
+- Design image
+- Design name
+- Category
+- Interior style
+- Estimated implementation cost in PKR
+- Designer fee, where applicable
+- Rating
+- Favorite button
+- View Details button
+- Select Design button
+
+### AI Assistant Promotion
+
+Create a dedicated section promoting the AI assistant.
+
+Heading:
+
+"Your Room, Reimagined with AI"
+
+Explain that users can upload a room photo, enter their budget, and receive personalized interior design recommendations.
+
+Add a Try AI Assistant button.
+
+### Professional Designers
+
+Display approved interior designers with:
+
+- Profile image
+- Designer name
+- Experience
+- Specialization
+- Rating
+- Consultation fee
+- View Profile button
+- Hire Now button
+
+### How Roomify Works
+
+Show the following steps:
+
+1. Explore or receive AI design recommendations.
+2. Select your favorite interior design.
+3. Hire a professional designer.
+4. Confirm project requirements and budget.
+5. Complete payment.
+6. Track your room transformation.
+
+### Additional Homepage Sections
+
+- Why Choose Roomify
+- Budget-Friendly Interior Designs
+- Recently Added Designs
+- Customer Testimonials
+- Frequently Asked Questions
+- Call to Action
+- Professional Footer
+
+## 8. Interior Design Categories and Sample Designs
+
+Add at least 48 different interior designs across 12 categories, with a minimum of four designs per category.
+
+Use realistic, properly licensed interior design images and store them locally in the images folder.
+
+Include the following sample designs:
+
+| Category | Design Name | Estimated Starting Cost |
+|---|---|---:|
+| Living Room | Modern Emerald Living | PKR 85,000 |
+| Living Room | Luxury Classic Living | PKR 180,000 |
+| Living Room | Minimalist Living | PKR 55,000 |
+| Living Room | Cozy Wooden Interior | PKR 70,000 |
+| Bedroom | Scandinavian Bedroom | PKR 65,000 |
+| Bedroom | Luxury Master Bedroom | PKR 150,000 |
+| Bedroom | Minimalist Bedroom | PKR 45,000 |
+| Bedroom | Modern Cozy Bedroom | PKR 75,000 |
+| TV Lounge | Modern TV Wall | PKR 45,000 |
+| TV Lounge | Premium Family Lounge | PKR 120,000 |
+| TV Lounge | Budget Entertainment Lounge | PKR 35,000 |
+| TV Lounge | Wooden Media Lounge | PKR 65,000 |
+| Kitchen | Modern Modular Kitchen | PKR 150,000 |
+| Kitchen | Classic White Kitchen | PKR 110,000 |
+| Kitchen | Compact Budget Kitchen | PKR 75,000 |
+| Kitchen | Luxury Island Kitchen | PKR 250,000 |
+| Gaming Room | RGB Gaming Setup | PKR 55,000 |
+| Gaming Room | Professional Gaming Room | PKR 120,000 |
+| Gaming Room | Budget Gaming Space | PKR 30,000 |
+| Gaming Room | Minimal Gaming Studio | PKR 65,000 |
+| Home Office | Modern Workspace | PKR 40,000 |
+| Home Office | Executive Home Office | PKR 95,000 |
+| Home Office | Compact Workspace | PKR 25,000 |
+| Home Office | Creative Studio | PKR 50,000 |
+
+Add additional unique designs for bathrooms, dining rooms, kids rooms, drawing rooms, study rooms, and outdoor spaces.
+
+All sample prices are editable estimates stored in the database, not guaranteed final project costs.
+
+## 9. Interior Design Listing Page
+
+Create a complete dynamic design gallery.
+
+Include:
+
+- Search by design name.
+- Filter by room category.
+- Filter by minimum and maximum budget.
+- Filter by interior style.
+- Filter by room size.
+- Filter by rating.
+- Sort by price: low to high.
+- Sort by price: high to low.
+- Sort by newest designs.
+- Sort by popularity.
+- Pagination.
+- Favorites functionality.
+
+Interior styles should include Modern, Minimalist, Luxury, Classic, Scandinavian, Contemporary, Traditional, and Industrial.
+
+Budget filters:
+
+- Under PKR 30,000
+- PKR 30,000–50,000
+- PKR 50,000–100,000
+- PKR 100,000–200,000
+- Above PKR 200,000
+
+All search and filter functionality must work using PHP, MySQL, JavaScript, and AJAX.
+
+## 10. Design Details Page
+
+Create a separate details page for every design.
+
+Display:
+
+- Main design image
+- Multiple gallery images
+- Design name
+- Category
+- Complete description
+- Interior style
+- Recommended room size
+- Estimated implementation cost
+- Estimated completion time
+- Required materials
+- Furniture recommendations
+- Lighting recommendations
+- Color palette
+- Customer reviews
+- Available designers
+- Similar designs
+
+Add buttons:
+
+- Select This Design
+- Hire Designer
+- Save to Favorites
+- Customize Design
+- Ask AI Assistant
+
+After selecting a design, redirect the customer to the designer selection page.
+
+## 11. AI Interior Design Assistant
+
+Create a dedicated AI-powered interior design assistant called **Roomify AI**.
+
+The AI assistant must provide meaningful recommendations based on the customer's uploaded room photograph, budget, and requirements.
+
+### AI Assistant Interface
+
+Create a modern chat-style interface containing:
+
+- AI welcome message
+- Chat messages
+- Room photo upload button
+- Drag-and-drop image upload
+- Uploaded image preview
+- Room category selection
+- Budget input in PKR
+- Room size input
+- Preferred interior style
+- Preferred colors
+- Additional requirements
+- Generate Recommendation button
+- Clear Conversation button
+- Saved recommendation history
+
+### AI Assistant Working Process
+
+1. The customer uploads a photograph of their room.
+2. The customer selects the room type.
+3. The customer enters their available budget.
+4. The customer selects their preferred interior style.
+5. The image and requirements are securely sent to an image-capable AI API.
+6. The AI analyzes visible room characteristics.
+7. The system identifies suitable colors, furniture arrangements, lighting, and decoration.
+8. The backend searches the Roomify design database for suitable designs.
+9. The system recommends the two or three most relevant budget-friendly designs.
+10. The customer can select a recommended design and hire an available designer.
+
+### AI Recommendation Features
+
+The AI must provide:
+
+- Room analysis
+- Suitable interior design style
+- Recommended wall colors
+- Furniture placement suggestions
+- Lighting suggestions
+- Space-saving ideas
+- Low-cost decoration ideas
+- Estimated cost breakdown in PKR
+- Two or three matching designs from the existing Roomify catalog
+- Budget-friendly alternatives
+- Estimated project duration
+- Recommended designer specialization
+
+### Example AI Conversation
+
+Customer:
+
+"I want to redesign my TV lounge within PKR 50,000."
+
+AI Assistant:
+
+"Based on your uploaded room photograph and available budget, a modern minimalist TV lounge could be a suitable option. You can improve the space using neutral wall colors, a simple wooden TV unit, warm lighting, and affordable decorative items."
+
+Recommended designs:
+
+- Budget Entertainment Lounge – PKR 35,000
+- Modern TV Wall – PKR 45,000
+
+Display real design cards from the database, including images, prices, and Select Design buttons.
+
+### AI Budget Breakdown Example
+
+| Item | Estimated Cost |
+|---|---:|
+| Wall Paint | PKR 8,000 |
+| TV Wall Decoration | PKR 15,000 |
+| Lighting | PKR 5,000 |
+| Furniture Improvements | PKR 12,000 |
+| Decorative Accessories | PKR 5,000 |
+| Designer Consultation | PKR 5,000 |
+| Total | PKR 50,000 |
+
+Make it clear that AI estimates are approximate and require professional confirmation.
+
+### AI Integration Requirements
+
+- Store the AI API key securely on the server.
+- Never expose the API key in JavaScript.
+- Support JPG, JPEG, PNG, and WebP uploads.
+- Restrict image size to 5 MB.
+- Validate uploaded images securely.
+- Display loading indicators during processing.
+- Handle API errors professionally.
+- Apply API rate limiting.
+- Save recommendations for registered customers.
+- Allow customers to delete uploaded images and recommendation history.
+- Obtain customer consent before sending room photographs to an external AI provider.
+- Never generate fake database design IDs.
+- Retrieve recommended design details and prices directly from MySQL.
+- If the AI API is unavailable, provide clearly labeled database-based recommendations using room type, style, and budget filters.
+
+The AI must not recommend unsafe structural, electrical, or gas-related modifications. Such work must be evaluated by qualified professionals.
+
+## 12. Hire Interior Designer Page
+
+Create a professional designer marketplace.
+
+Display at least 12 fictional sample designer profiles for demonstration.
+
+Every designer card must contain:
+
+- Profile photograph or avatar
+- Full name
+- Professional title
+- Experience
+- Specializations
+- Location
+- Completed projects
+- Customer rating
+- Availability status
+- Consultation fee in PKR
+- View Portfolio button
+- Hire Now button
+
+Add filters for:
+
+- Designer specialization
+- Experience
+- Budget
+- Rating
+- Availability
+- Location
+
+Sample designer consultation fees can range from PKR 2,000 to PKR 15,000.
+
+Clearly label sample designer profiles and ratings as demonstration data.
+
+## 13. Designer Profile Page
+
+Each designer must have a separate profile page containing:
+
+- Professional biography
+- Profile image
+- Qualifications
+- Experience
+- Specializations
+- Portfolio gallery
+- Previous projects
+- Service charges
+- Available booking dates
+- Customer reviews
+- Contact or Message button
+- Hire Designer button
+
+## 14. Complete Booking System
+
+Create a fully functional multi-step booking system.
+
+### Step 1: Select Design
+
+Display the selected design image, name, category, and estimated cost.
+
+### Step 2: Select Designer
+
+Allow the customer to select an approved and available designer.
+
+### Step 3: Enter Project Requirements
+
+Collect:
+
+- Customer name
+- Contact number
+- Email address
+- Project address
+- City
+- Room type
+- Room dimensions
+- Selected interior style
+- Total budget
+- Preferred starting date
+- Expected completion date
+- Additional requirements
+- Room photographs
+
+### Step 4: Quotation
+
+The designer reviews project requirements and submits a quotation containing:
+
+- Design fee
+- Material cost
+- Furniture cost
+- Labor cost
+- Additional charges
+- Estimated completion duration
+- Total project cost
+
+The customer can accept the quotation or request revisions.
+
+### Step 5: Booking Confirmation
+
+Display a complete booking summary before payment.
+
+### Step 6: Payment
+
+Allow the customer to pay the agreed advance or full amount according to the accepted quotation.
+
+### Step 7: Project Dashboard
+
+Generate a unique booking ID and redirect the customer to their project tracking dashboard.
+
+## 15. Payment System
+
+Create a complete payment management module using Pakistani Rupees.
+
+Support the following payment methods:
+
+- Easypaisa
+- JazzCash
+- Bank Transfer
+- Debit/Credit Card through an authorized payment provider
+- Pay on Consultation, where applicable
+
+Provide:
+
+- Advance payment
+- Full payment
+- Remaining payment
+- Payment history
+- Transaction reference
+- Payment receipt upload
+- Downloadable invoice
+- Payment status
+
+Payment statuses:
+
+- Pending
+- Under Verification
+- Partially Paid
+- Paid
+- Failed
+- Refunded
+
+Support manual payment verification for the university demonstration.
+
+For real online payments, integrate an official payment gateway using valid merchant credentials and server-side verification.
+
+Do not mark payments as successful based only on frontend responses. Never store customer card numbers or CVV codes.
+
+Allow the admin to verify manual payments and manage refund requests.
+
+## 16. Customer Dashboard
+
+Create a modern customer dashboard with a responsive sidebar.
+
+Sidebar menu:
+
+- Dashboard
+- My Profile
+- My Bookings
+- My Projects
+- Saved Designs
+- AI Recommendations
+- Payment History
+- Messages
+- Notifications
+- Reviews
+- Settings
+- Logout
+
+Dashboard statistic cards:
+
+- Total Bookings
+- Active Projects
+- Completed Projects
+- Saved Designs
+- Total Amount Paid
+- Pending Payments
+
+Display recent projects, payment records, project progress bars, designer information, and notifications.
+
+## 17. Project Progress Tracking System
+
+Create a dynamic project management and tracking module.
+
+Display:
+
+- Project ID
+- Selected design
+- Assigned designer
+- Project address
+- Starting date
+- Expected completion date
+- Approved budget
+- Payment status
+- Current project stage
+- Overall progress percentage
+- Latest project photographs
+- Designer updates
+
+Use the following project milestones:
+
+| Project Stage | Progress |
+|---|---:|
+| Booking Confirmed | 10% |
+| Initial Consultation | 20% |
+| Design Planning | 35% |
+| Final Design Approval | 50% |
+| Material Selection | 65% |
+| Interior Work Started | 75% |
+| Final Finishing | 90% |
+| Project Completed | 100% |
+
+Designers must be able to update milestones from their dashboards.
+
+Customers must be able to view progress, images, and updates in their dashboards.
+
+Keep a complete project update history in the database.
+
+## 18. Designer Dashboard
+
+Create a separate professional designer dashboard.
+
+Sidebar menu:
+
+- Dashboard
+- My Profile
+- Portfolio
+- Booking Requests
+- Active Projects
+- Quotations
+- Project Updates
+- Completed Projects
+- Availability
+- Earnings
+- Customer Messages
+- Reviews
+- Settings
+- Logout
+
+Display statistic cards for:
+
+- Total Projects
+- Pending Requests
+- Active Projects
+- Completed Projects
+- Total Earnings
+- Average Rating
+
+Designers must be able to accept bookings, submit quotations, upload work images, and update project milestones.
+
+## 19. Admin Dashboard
+
+Create a complete admin panel with full CRUD functionality.
+
+Sidebar menu:
+
+- Dashboard
+- Manage Customers
+- Manage Designers
+- Manage Categories
+- Manage Designs
+- Manage Bookings
+- Manage Projects
+- Manage Quotations
+- Manage Payments
+- Manage AI Recommendations
+- Manage Reviews
+- Manage Contact Messages
+- Reports
+- Website Settings
+- Logout
+
+Admin dashboard statistics:
+
+- Total Customers
+- Total Designers
+- Total Designs
+- Total Bookings
+- Active Projects
+- Completed Projects
+- Pending Payments
+- Total Revenue
+- AI Assistant Usage
+
+Add charts displaying:
+
+- Monthly Revenue
+- Monthly Bookings
+- Popular Categories
+- Designer Performance
+- Project Status
+- Payment Status
+
+The administrator must be able to add, view, edit, delete, search, and filter records.
+
+## 20. Authentication System
+
+Implement complete secure authentication using PHP and MySQL.
+
+Include:
+
+- Customer registration
+- Designer registration
+- Login
+- Logout
+- Forgot password
+- Reset password
+- Change password
+- Profile management
+- Role-based access control
+- Admin login
+- Session management
+- Remember me functionality
+
+Use:
+
+- password_hash()
+- password_verify()
+- Prepared SQL statements
+- Server-side form validation
+- CSRF protection
+- Secure session handling
+- Login rate limiting
+- Expiring password reset tokens
+
+Redirect users to their respective dashboards according to their roles.
+
+Do not allow customers to access admin or designer-only pages.
+
+## 21. Messaging and Notification System
+
+Create an internal messaging system between customers and their assigned designers.
+
+Include:
+
+- Chat interface
+- Message timestamps
+- Unread message count
+- Conversation history
+- Image attachments
+- Automatic message refreshing using AJAX
+
+Generate notifications for:
+
+- Booking confirmation
+- Designer acceptance
+- Quotation submission
+- Payment verification
+- Project progress updates
+- New messages
+- Project completion
+
+Store all notifications in the database.
+
+## 22. Favorites and Reviews
+
+Allow registered customers to:
+
+- Save favorite interior designs.
+- Remove saved designs.
+- View saved designs from their dashboards.
+- Rate completed projects.
+- Submit written reviews.
+- View designer ratings.
+
+Only customers associated with completed projects should be allowed to submit verified project reviews.
+
+Provide admin moderation for inappropriate reviews.
+
+## 23. About Us Page
+
+Create a professional About Us page explaining Roomify's mission, vision, services, and commitment to affordable interior design.
+
+Include:
+
+- Company introduction
+- Our Mission
+- Our Vision
+- Our Services
+- Why Choose Roomify
+- Our Design Process
+- Professional Team
+
+Highlight that Roomify combines modern technology, artificial intelligence, and professional interior design services.
+
+## 24. Contact Us Page
+
+Create a professional contact page.
+
+Business details:
+
+- Company: Roomify
+- Location: Sahiwal, Punjab, Pakistan
+- Phone: 03181824291
+- Email: info@roomify.pk
+
+Contact form fields:
+
+- Full Name
+- Email
+- Phone Number
+- Subject
+- Message
+
+Store submitted messages in the MySQL database.
+
+Include:
+
+- Sahiwal location map
+- Click-to-call functionality
+- WhatsApp contact button
+- Business hours configurable by the administrator
+- Success and error messages
+
+Do not invent an exact office street address.
+
+## 25. Footer
+
+Create a professional dark green footer containing:
+
+- Roomify logo
+- Short company description
+- Quick Links
+- Interior Design Categories
+- Customer Services
+- Contact Information
+- Social Media Icons
+- Newsletter Subscription
+- Privacy Policy
+- Terms and Conditions
+- Refund and Cancellation Policy
+
+Copyright:
+
+© Roomify. All Rights Reserved.
+
+Display the current year dynamically using PHP.
+
+## 26. Database Requirements
+
+Create a MySQL database named `roomify_db`.
+
+Create the following relational database tables:
+
+| Table Name | Purpose |
+|---|---|
+| users | User accounts and roles |
+| designer_profiles | Designer professional information |
+| designer_portfolios | Designer portfolio images |
+| designer_availability | Designer availability |
+| categories | Interior design categories |
+| designs | Interior design information |
+| design_images | Multiple design images |
+| favorites | Customer saved designs |
+| bookings | Customer booking details |
+| quotations | Designer quotations |
+| quotation_items | Quotation cost breakdown |
+| projects | Active and completed projects |
+| project_updates | Project progress history |
+| payments | Payment transactions |
+| invoices | Payment invoice details |
+| ai_conversations | AI conversation history |
+| ai_recommendations | AI-generated recommendations |
+| room_uploads | Customer uploaded room images |
+| messages | Customer and designer messages |
+| notifications | User notifications |
+| reviews | Ratings and reviews |
+| contact_messages | Contact form submissions |
+| newsletter_subscribers | Newsletter subscribers |
+| password_resets | Password reset tokens |
+| settings | Website configuration |
+| audit_logs | Important administrative activities |
+
+Use appropriate primary keys, foreign keys, indexes, timestamps, relationships, and data types.
+
+Use DECIMAL data types for financial values.
+
+Create a complete SQL file containing table creation statements and demonstration data.
+
+## 27. Project Folder Structure
+
+Create a clean and professional folder structure:
+
+    roomify/
+    ├── index.php
+    ├── about.php
+    ├── contact.php
+    ├── designs.php
+    ├── design-details.php
+    ├── categories.php
+    ├── designers.php
+    ├── designer-profile.php
+    ├── ai-assistant.php
+    ├── booking.php
+    ├── checkout.php
+    ├── payment.php
+    ├── favorites.php
+    ├── login.php
+    ├── register.php
+    ├── forgot-password.php
+    ├── reset-password.php
+    ├── logout.php
+    ├── privacy-policy.php
+    ├── terms.php
+    ├── config/
+    │   ├── database.php
+    │   └── config.php
+    ├── includes/
+    │   ├── header.php
+    │   ├── navbar.php
+    │   ├── footer.php
+    │   ├── auth.php
+    │   └── functions.php
+    ├── customer/
+    │   ├── dashboard.php
+    │   ├── profile.php
+    │   ├── bookings.php
+    │   ├── projects.php
+    │   ├── project-details.php
+    │   ├── payments.php
+    │   ├── messages.php
+    │   └── recommendations.php
+    ├── designer/
+    │   ├── dashboard.php
+    │   ├── profile.php
+    │   ├── portfolio.php
+    │   ├── requests.php
+    │   ├── quotations.php
+    │   ├── projects.php
+    │   ├── project-update.php
+    │   ├── earnings.php
+    │   └── messages.php
+    ├── admin/
+    │   ├── dashboard.php
+    │   ├── users.php
+    │   ├── designers.php
+    │   ├── categories.php
+    │   ├── designs.php
+    │   ├── bookings.php
+    │   ├── projects.php
+    │   ├── payments.php
+    │   ├── reviews.php
+    │   ├── reports.php
+    │   └── settings.php
+    ├── api/
+    │   ├── ai-chat.php
+    │   ├── ai-image-analysis.php
+    │   ├── design-filter.php
+    │   ├── booking-process.php
+    │   ├── payment-process.php
+    │   ├── payment-webhook.php
+    │   ├── messages.php
+    │   └── notifications.php
+    ├── assets/
+    │   ├── css/
+    │   ├── js/
+    │   ├── fonts/
+    │   └── images/
+    │       ├── hero/
+    │       ├── designs/
+    │       ├── categories/
+    │       └── designers/
+    ├── storage/
+    │   ├── room-uploads/
+    │   ├── payment-receipts/
+    │   └── project-images/
+    ├── database/
+    │   └── roomify_db.sql
+    ├── .env.example
+    ├── .gitignore
+    └── README.md
+
+Protect private storage folders from direct public access.
+
+## 28. Security Requirements
+
+- Prevent SQL injection using prepared statements.
+- Prevent cross-site scripting using output escaping.
+- Implement CSRF protection.
+- Hash all passwords securely.
+- Protect all role-specific pages.
+- Validate file uploads.
+- Generate random uploaded file names.
+- Prevent executable file uploads.
+- Protect customer room photographs and payment receipts.
+- Validate prices and quotations on the server.
+- Secure API credentials.
+- Prevent unauthorized access to bookings and projects.
+- Maintain administrative audit logs.
+- Use HTTPS in production.
+- Provide customer data deletion functionality.
+
+## 29. Functional Requirements
+
+Every website module must be connected to the MySQL database.
+
+Ensure that:
+
+- All navigation links work.
+- All buttons perform their intended functions.
+- Registration and login work correctly.
+- Search and filters work dynamically.
+- Admin CRUD operations work correctly.
+- Customers can select designs and hire designers.
+- Quotations can be submitted and accepted.
+- Payments can be recorded and verified.
+- Project tracking updates are reflected in customer dashboards.
+- AI recommendations match real available designs.
+- User sessions and role permissions work correctly.
+- Images load correctly.
+- Forms display proper validation messages.
+- No unnecessary placeholder buttons or broken links remain.
+
+## 30. Final Deliverables
+
+Generate the complete working Roomify project containing:
+
+1. Complete HTML, CSS, Bootstrap, and JavaScript frontend.
+2. Complete PHP backend.
+3. MySQL relational database.
+4. SQL import file.
+5. Customer dashboard.
+6. Designer dashboard.
+7. Admin dashboard.
+8. Complete authentication system.
+9. At least 48 interior design records.
+10. At least 12 demonstration designer profiles.
+11. AI assistant with room image analysis integration.
+12. Designer hiring and booking system.
+13. Quotation management system.
+14. Payment management system.
+15. Project progress tracking system.
+16. Messaging and notifications.
+17. Responsive website design.
+18. Local image assets.
+19. Environment configuration example.
+20. Complete README with XAMPP installation instructions.
+
+Include instructions for importing the database, configuring database credentials, creating the initial admin account, configuring the AI API, and enabling payment integration.
+
+Generate complete working code for every required file. Do not provide only sample code, pseudocode, incomplete functions, or a static website.
+
+The final result must be a professional, attractive, secure, database-driven, AI-powered interior design and designer hiring platform suitable for a university Software Engineering project.
