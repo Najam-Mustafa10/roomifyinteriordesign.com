@@ -3,6 +3,8 @@ import {
   BarChart3,
   Check,
   CreditCard,
+  Download,
+  Eye,
   FileText,
   FolderKanban,
   Heart,
@@ -15,9 +17,12 @@ import {
   Sparkles,
   Star,
   Trash2,
+  UserCheck,
   Users,
+  X,
 } from 'lucide-react';
 import type {
+  AIGeneratedDesign,
   AuditLog,
   Booking,
   Category,
@@ -42,6 +47,8 @@ import {
 import { useRoomify } from '../../context/RoomifyContext';
 import { DesignImage } from '../ui/DesignImage';
 import { DesignCard } from '../ui/DesignCard';
+import { ProtectedImage } from '../ui/ProtectedImage';
+import { BeforeAfterSlider } from '../ui/BeforeAfterSlider';
 
 interface AdminOverviewData {
   stats: {
@@ -72,6 +79,7 @@ interface AdminOverviewData {
 export const DashboardsPage: React.FC<{ initialTab?: string }> = ({ initialTab }) => {
   const {
     user,
+    token,
     openAuthModal,
     logout,
     workspace,
@@ -80,12 +88,14 @@ export const DashboardsPage: React.FC<{ initialTab?: string }> = ({ initialTab }
     refreshMe,
     apiFetch,
     navigate,
+    setPendingAiHandoff,
     showToast,
   } = useRoomify();
 
   const [tab, setTab] = useState(initialTab || 'overview');
   const [adminData, setAdminData] = useState<AdminOverviewData | null>(null);
   const [invoiceModal, setInvoiceModal] = useState<Payment | null>(null);
+  const [inspectingAiDesign, setInspectingAiDesign] = useState<AIGeneratedDesign | null>(null);
 
   // Payment modal/form inside Dashboard
   const [payingProject, setPayingProject] = useState<Project | null>(null);
@@ -376,7 +386,7 @@ export const DashboardsPage: React.FC<{ initialTab?: string }> = ({ initialTab }
     { id: 'projects', label: 'My Projects', icon: FolderKanban },
     { id: 'payments', label: 'Payment History', icon: CreditCard },
     { id: 'favorites', label: 'Saved Designs', icon: Heart },
-    { id: 'ai', label: 'AI Recommendations', icon: Sparkles },
+    { id: 'ai', label: 'My AI Designs', icon: Sparkles },
     { id: 'messages', label: 'Messages', icon: MessageSquare },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -1053,6 +1063,32 @@ export const DashboardsPage: React.FC<{ initialTab?: string }> = ({ initialTab }
                                   Customer: {b.customerName} · Designer: {b.designerName} · Target:{' '}
                                   <span className="tabular-nums">{formatPKR(b.budgetPKR)}</span>
                                 </p>
+                                {(b.aiOriginalPhotoUrl || b.aiRedesignedPhotoUrl) && (
+                                  <div className="mt-3 flex flex-wrap gap-3">
+                                    {b.aiOriginalPhotoUrl && (
+                                      <div className="space-y-1">
+                                        <span className="text-[11px] font-medium text-[#436850]">Original Room</span>
+                                        <div className="w-28 h-20 rounded-lg overflow-hidden border border-[#12372A]/15">
+                                          <ProtectedImage
+                                            src={b.aiOriginalPhotoUrl}
+                                            alt={`${b.bookingCode} original room`}
+                                          />
+                                        </div>
+                                      </div>
+                                    )}
+                                    {b.aiRedesignedPhotoUrl && (
+                                      <div className="space-y-1">
+                                        <span className="text-[11px] font-medium text-[#12372A]">AI Concept</span>
+                                        <div className="w-28 h-20 rounded-lg overflow-hidden border border-[#C6A66B]">
+                                          <ProtectedImage
+                                            src={b.aiRedesignedPhotoUrl}
+                                            alt={`${b.bookingCode} AI redesigned concept`}
+                                          />
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
 
                               {user.role === 'designer' && b.status === 'Pending Review' && (
@@ -1272,6 +1308,27 @@ export const DashboardsPage: React.FC<{ initialTab?: string }> = ({ initialTab }
                             <p className="text-[#222222]/60">Payment: {p.paymentStatus}</p>
                           </div>
                         </div>
+
+                        {(p.aiOriginalPhotoUrl || p.aiRedesignedPhotoUrl) && (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                            {p.aiOriginalPhotoUrl && (
+                              <div className="space-y-1">
+                                <span className="text-[11px] font-medium text-[#436850]">Original Photo</span>
+                                <div className="aspect-4/3 rounded-lg overflow-hidden border border-[#12372A]/12">
+                                  <ProtectedImage src={p.aiOriginalPhotoUrl} alt="Original Room" />
+                                </div>
+                              </div>
+                            )}
+                            {p.aiRedesignedPhotoUrl && (
+                              <div className="space-y-1">
+                                <span className="text-[11px] font-medium text-[#12372A]">AI Redesigned Concept</span>
+                                <div className="aspect-4/3 rounded-lg overflow-hidden border border-[#C6A66B]">
+                                  <ProtectedImage src={p.aiRedesignedPhotoUrl} alt="AI Redesigned Concept" />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
 
                         {/* Progress Bar & Milestones */}
                         <div>
@@ -1518,29 +1575,177 @@ export const DashboardsPage: React.FC<{ initialTab?: string }> = ({ initialTab }
                 </div>
               )}
 
-              {/* AI History */}
+              {/* My AI Designs & History */}
               {tab === 'ai' && (
-                <div className="bg-white rounded-2xl border border-[#12372A]/10 p-6 space-y-4">
-                  <div className="flex justify-between items-center">
-                    <h1 className="font-display text-2xl font-bold text-[#12372A]">
-                      Saved AI Recommendations
-                    </h1>
-                    <button
-                      type="button"
-                      onClick={() => navigate({ page: 'ai-assistant' })}
-                      className="px-4 py-2 rounded-lg bg-[#12372A] text-[#FBF7EF] text-xs font-semibold cursor-pointer"
-                    >
-                      New AI Session
-                    </button>
+                <div className="space-y-6">
+                  <div className="bg-white rounded-2xl border border-[#12372A]/10 p-6 space-y-5">
+                    <div className="flex flex-wrap justify-between items-center gap-3">
+                      <div>
+                        <h1 className="font-display text-2xl font-bold text-[#12372A]">
+                          My AI Room Redesigns
+                        </h1>
+                        <p className="text-xs text-[#436850] mt-0.5">
+                          Compare before-and-after room transformations, download concepts, or hire a designer.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate({ page: 'ai-assistant' })}
+                        className="px-4 py-2 rounded-lg bg-[#12372A] text-[#FBF7EF] text-xs font-semibold cursor-pointer"
+                      >
+                        Redesign Another Room
+                      </button>
+                    </div>
+
+                    {workspace.aiGeneratedDesigns.length === 0 ? (
+                      <div className="rounded-xl bg-[#FBF7EF] border border-[#12372A]/10 p-6 text-center space-y-3">
+                        <p className="text-sm text-[#12372A] font-medium">
+                          You have not saved any AI-redesigned room photos yet.
+                        </p>
+                        <p className="text-xs text-[#222222]/70">
+                          Upload your room photo in Roomify AI Studio to generate and save bespoke transformations.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => navigate({ page: 'ai-assistant' })}
+                          className="px-4 py-2 rounded-lg bg-[#12372A] text-[#FBF7EF] text-xs font-semibold cursor-pointer"
+                        >
+                          Open Roomify AI Studio
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        {workspace.aiGeneratedDesigns.map((item) => (
+                          <div
+                            key={item.id}
+                            className="rounded-2xl border border-[#12372A]/12 bg-[#FBF7EF]/50 p-4 space-y-3.5"
+                          >
+                            <div className="grid grid-cols-2 gap-2.5">
+                              <div className="space-y-1">
+                                <span className="text-[11px] font-medium text-[#436850]">Original</span>
+                                <div className="aspect-4/3 rounded-lg overflow-hidden border border-[#12372A]/12">
+                                  <ProtectedImage
+                                    src={item.originalImage}
+                                    alt={`${item.roomCategory} original`}
+                                  />
+                                </div>
+                              </div>
+                              <div className="space-y-1">
+                                <span className="text-[11px] font-semibold text-[#12372A]">AI Redesigned</span>
+                                <div className="aspect-4/3 rounded-lg overflow-hidden border border-[#C6A66B]">
+                                  <ProtectedImage
+                                    src={item.generatedImage}
+                                    alt={`${item.interiorStyle} ${item.roomCategory} redesign`}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="text-xs space-y-1">
+                              <p className="font-display text-base font-bold text-[#12372A]">
+                                {item.interiorStyle} {item.roomCategory}
+                              </p>
+                              <p className="text-[#436850] tabular-nums">
+                                Budget: {formatPKR(item.budget)} · Est. {formatPKR(item.estimatedCost)} ·{' '}
+                                {item.variationTier}
+                              </p>
+                              <p className="text-[#222222]/65">
+                                {new Date(item.createdAt).toLocaleDateString()} · Status: {item.generationStatus}
+                              </p>
+                            </div>
+
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => setInspectingAiDesign(item)}
+                                className="px-3 py-1.5 rounded-lg bg-white border border-[#12372A]/15 text-xs font-semibold text-[#12372A] inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                                Compare
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    let href = item.generatedImage;
+                                    let revoke = false;
+                                    if (href.startsWith('/api/')) {
+                                      const res = await fetch(href, {
+                                        headers: token ? { Authorization: `Bearer ${token}` } : {},
+                                      });
+                                      if (!res.ok) throw new Error('Download failed');
+                                      href = URL.createObjectURL(await res.blob());
+                                      revoke = true;
+                                    }
+                                    const a = document.createElement('a');
+                                    a.href = href;
+                                    a.download = `roomify-ai-${item.id}.png`;
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    a.remove();
+                                    if (revoke) URL.revokeObjectURL(href);
+                                  } catch {
+                                    showToast('Could not download AI image.', 'error');
+                                  }
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-white border border-[#12372A]/15 text-xs font-semibold text-[#12372A] inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                                Download
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPendingAiHandoff({
+                                    aiDesignId: item.id,
+                                    originalPhotoUrl: item.originalImage,
+                                    redesignedPhotoUrl: item.generatedImage,
+                                    roomCategory: item.roomCategory,
+                                    interiorStyle: item.interiorStyle,
+                                    budgetPKR: item.budget,
+                                    roomDimensions:
+                                      item.roomLength && item.roomWidth
+                                        ? `${item.roomLength} × ${item.roomWidth} ${item.measurementUnit}`
+                                        : '12 × 14 ft',
+                                    additionalRequirements: item.customRequirements,
+                                    costBreakdown: item.costBreakdown,
+                                  });
+                                  navigate({ page: 'booking' });
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-[#C6A66B] text-[#12372A] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                Hire Designer
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await apiFetch(`/api/ai/redesign/${item.id}`, { method: 'DELETE' });
+                                  await refreshWorkspace();
+                                  showToast('Saved AI design deleted.', 'info');
+                                }}
+                                aria-label={`Delete AI design ${item.id}`}
+                                className="p-1.5 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer ml-auto"
+                              >
+                                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  {workspace.aiHistory.length === 0 ? (
-                    <p className="text-xs text-[#222222]/70">
-                      Generate recommendations in Roomify AI Assistant to save them here.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
+
+                  {workspace.aiHistory.length > 0 && (
+                    <div className="bg-white rounded-2xl border border-[#12372A]/10 p-6 space-y-3">
+                      <h2 className="font-display text-xl font-bold text-[#12372A]">
+                        Catalog Advisor History
+                      </h2>
                       {workspace.aiHistory.map((a) => (
-                        <div key={a.id} className="p-4 rounded-xl bg-[#FBF7EF] border border-[#12372A]/10 text-xs">
+                        <div
+                          key={a.id}
+                          className="p-4 rounded-xl bg-[#FBF7EF] border border-[#12372A]/10 text-xs"
+                        >
                           <p className="font-semibold text-[#12372A]">
                             {a.roomCategory} · {a.preferredStyle} · {formatPKR(a.budgetPKR)}
                           </p>
@@ -1794,6 +1999,42 @@ export const DashboardsPage: React.FC<{ initialTab?: string }> = ({ initialTab }
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Before/After Comparison Modal inside Dashboard */}
+      {inspectingAiDesign && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Compare Saved AI Room Design"
+        >
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 space-y-4 border border-[#12372A]/15 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#12372A]/10 pb-3">
+              <div>
+                <h2 className="font-display text-xl font-bold text-[#12372A]">
+                  {inspectingAiDesign.interiorStyle} {inspectingAiDesign.roomCategory}
+                </h2>
+                <p className="text-xs text-[#436850] tabular-nums">
+                  Budget {formatPKR(inspectingAiDesign.budget)} · Est. {formatPKR(inspectingAiDesign.estimatedCost)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingAiDesign(null)}
+                aria-label="Close comparison modal"
+                className="p-1.5 rounded-lg hover:bg-[#FBF7EF] text-[#12372A] cursor-pointer"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+            <BeforeAfterSlider
+              originalSrc={inspectingAiDesign.originalImage}
+              redesignedSrc={inspectingAiDesign.generatedImage}
+              title={`${inspectingAiDesign.interiorStyle} ${inspectingAiDesign.roomCategory}`}
+            />
           </div>
         </div>
       )}

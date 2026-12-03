@@ -13,14 +13,26 @@ import {
   verifyAuthToken,
   verifyPassword,
 } from './server/store';
-import { checkAiRateLimit, generateRoomifyAIRecommendation, validateRoomImageDataUrl } from './server/ai';
+import {
+  AiProviderError,
+  analyzeUploadedRoomWithPollinations,
+  checkAiRateLimit,
+  deleteProtectedAiImages,
+  generatePollinationsRoomRedesign,
+  generateRoomifyAIRecommendation,
+  readProtectedAiImage,
+  saveProtectedAiImage,
+  validateRoomImageDataUrl,
+} from './server/ai';
 import {
   calculateQuotationTotal,
   filterAndSortDesigns,
   getMilestoneProgress,
   paginateItems,
+  type RedesignVariationTier,
 } from './src/utils/roomify';
 import type {
+  AIGeneratedDesign,
   Booking,
   Design,
   Designer,
@@ -43,11 +55,75 @@ interface AuthedRequest extends Request {
   authUser?: { sub: string; role: UserRole; email: string };
 }
 
+const SESSION_COOKIE_NAME = 'roomify_session';
+
+function getCookieValue(req: Request, name: string): string | null {
+  const raw = req.headers.cookie;
+  if (!raw) return null;
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return null;
+}
+
+function setSessionCookie(res: Response, token: string): void {
+  res.cookie(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    partitioned: true,
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/',
+  });
+}
+
+function clearSessionCookie(res: Response): void {
+  res.clearCookie(SESSION_COOKIE_NAME, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    partitioned: true,
+    path: '/',
+  });
+}
+
+function passesCookieCsrfCheck(req: Request): boolean {
+  const method = req.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+    return true;
+  }
+  if (req.headers['x-requested-with'] === 'XMLHttpRequest') {
+    return true;
+  }
+  const originHeader = req.headers.origin;
+  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (originHeader && hostHeader) {
+    try {
+      const originHost = new URL(originHeader).host;
+      if (originHost === hostHeader) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 function parseAuth(req: AuthedRequest): { sub: string; role: UserRole; email: string } | null {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) return null;
-  const token = header.slice('Bearer '.length).trim();
-  return verifyAuthToken(token);
+  if (header && header.startsWith('Bearer ')) {
+    const token = header.slice('Bearer '.length).trim();
+    const verified = verifyAuthToken(token);
+    if (verified) return verified;
+  }
+  const cookieToken = getCookieValue(req, SESSION_COOKIE_NAME);
+  if (!cookieToken) return null;
+  if (!passesCookieCsrfCheck(req)) return null;
+  return verifyAuthToken(cookieToken);
 }
 
 function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
@@ -211,6 +287,7 @@ async function startServer() {
     saveDb(db);
     const sanitized = sanitizeUser(newUser);
     const token = createAuthToken(sanitized);
+    setSessionCookie(res, token);
     res.status(201).json({
       token,
       user: sanitized,
@@ -244,9 +321,37 @@ async function startServer() {
     loginAttempts.delete(key);
     const sanitized = sanitizeUser(user);
     const token = createAuthToken(sanitized);
+    setSessionCookie(res, token);
     const designerProfile = db.designers.find((d) => d.userId === user.id);
     const favoriteIds = db.favorites[user.id] ?? [];
     res.json({ token, user: sanitized, designerProfile, favoriteIds });
+  });
+
+  app.post('/api/auth/logout', (_req, res) => {
+    clearSessionCookie(res);
+    res.json({ loggedOut: true });
+  });
+
+  app.get('/api/auth/session', (req: AuthedRequest, res) => {
+    const auth = parseAuth(req);
+    if (!auth) {
+      res.json({ authenticated: false, user: null, favoriteIds: [] });
+      return;
+    }
+    const db = getDb();
+    const user = db.users.find((u) => u.id === auth.sub);
+    if (!user) {
+      res.json({ authenticated: false, user: null, favoriteIds: [] });
+      return;
+    }
+    const designerProfile = db.designers.find((d) => d.userId === user.id);
+    const favoriteIds = db.favorites[user.id] ?? [];
+    res.json({
+      authenticated: true,
+      user: sanitizeUser(user),
+      designerProfile,
+      favoriteIds,
+    });
   });
 
   app.get('/api/auth/me', requireAuth, (req: AuthedRequest, res) => {
@@ -590,6 +695,224 @@ async function startServer() {
     res.json({ deleted: true });
   });
 
+  // ---------------- POLLINATIONS ROOM IMAGE ANALYSIS ----------------
+  app.post('/api/ai/analyze-room', async (req: AuthedRequest, res) => {
+    const authUser = parseAuth(req);
+    const rateKey = `analyze:${authUser?.sub ?? req.ip ?? 'anon'}`;
+    if (!checkAiRateLimit(rateKey)) {
+      res.status(429).json({
+        error: 'Analysis rate limit reached. Please wait a minute before trying again.',
+        code: 'RATE_LIMIT',
+      });
+      return;
+    }
+
+    const {
+      imageDataUrl = '',
+      consentGiven = false,
+      roomCategory = 'TV Lounge',
+      interiorStyle = 'Modern',
+      budgetPKR = 50000,
+      colorPreferences = 'Warm Cream, Forest Green & Walnut',
+      customRequirements = '',
+      roomDimensions = '',
+    } = req.body ?? {};
+
+    try {
+      const analysis = await analyzeUploadedRoomWithPollinations({
+        imageDataUrl: String(imageDataUrl),
+        consentGiven: Boolean(consentGiven),
+        roomCategory: String(roomCategory),
+        interiorStyle: String(interiorStyle),
+        budgetPKR: Math.max(15000, Number(budgetPKR) || 50000),
+        colorPreferences: String(colorPreferences),
+        customRequirements: String(customRequirements),
+        roomDimensions: roomDimensions ? String(roomDimensions) : undefined,
+      });
+      res.json({ analysis });
+    } catch (err) {
+      if (err instanceof AiProviderError) {
+        res.status(err.statusCode).json({ error: err.message, code: err.code });
+        return;
+      }
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Unable to analyze room photograph.',
+        code: 'POLLINATIONS_ANALYSIS_ERROR',
+      });
+    }
+  });
+
+  // ---------------- POLLINATIONS IMAGE-TO-IMAGE ROOM REDESIGN ----------------
+  app.post('/api/ai/redesign', async (req: AuthedRequest, res) => {
+    const authUser = parseAuth(req);
+    const rateKey = `redesign:${authUser?.sub ?? req.ip ?? 'anon'}`;
+    if (!checkAiRateLimit(rateKey)) {
+      res.status(429).json({
+        error: 'Generation limit reached for now. Please wait a minute before generating another variation.',
+        code: 'RATE_LIMIT',
+      });
+      return;
+    }
+
+    const {
+      imageDataUrl = '',
+      consentGiven = false,
+      roomCategory = 'TV Lounge',
+      interiorStyle = 'Modern',
+      budgetPKR = 50000,
+      roomLength,
+      roomWidth,
+      ceilingHeight,
+      measurementUnit = 'ft',
+      colorPreferences = 'Warm Cream, Forest Green & Walnut',
+      customRequirements = '',
+      preserveFurniture = true,
+      variationTier = 'standard',
+    } = req.body ?? {};
+
+    const cleanTier: RedesignVariationTier =
+      variationTier === 'budget' || variationTier === 'premium' ? variationTier : 'standard';
+
+    const db = getDb();
+    try {
+      const output = await generatePollinationsRoomRedesign({
+        userId: authUser?.sub,
+        imageDataUrl: String(imageDataUrl),
+        consentGiven: Boolean(consentGiven),
+        roomCategory: String(roomCategory),
+        interiorStyle: String(interiorStyle),
+        budgetPKR: Math.max(15000, Number(budgetPKR) || 50000),
+        roomLength: roomLength ? Number(roomLength) : undefined,
+        roomWidth: roomWidth ? Number(roomWidth) : undefined,
+        ceilingHeight: ceilingHeight ? Number(ceilingHeight) : undefined,
+        measurementUnit: measurementUnit === 'm' ? 'm' : 'ft',
+        colorPreferences: String(colorPreferences),
+        customRequirements: String(customRequirements),
+        preserveFurniture: Boolean(preserveFurniture),
+        variationTier: cleanTier,
+        designs: db.designs,
+      });
+
+      if (authUser) {
+        db.aiGeneratedDesigns.unshift(output.record);
+        saveDb(db);
+      }
+
+      res.json({
+        design: output.record,
+        originalDataUrl: output.originalDataUrl,
+        generatedDataUrl: output.generatedDataUrl,
+        roomAnalysis: output.roomAnalysis,
+      });
+    } catch (err) {
+      if (err instanceof AiProviderError) {
+        res.status(err.statusCode).json({ error: err.message, code: err.code });
+        return;
+      }
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Unable to generate room redesign.',
+        code: 'AI_ERROR',
+      });
+    }
+  });
+
+  app.post('/api/ai/redesign/save', requireAuth, (req: AuthedRequest, res) => {
+    const db = getDb();
+    const { record, originalDataUrl, generatedDataUrl } = req.body ?? {};
+    if (!record || !originalDataUrl || !generatedDataUrl) {
+      res.status(400).json({ error: 'Missing AI design image data to save.' });
+      return;
+    }
+
+    const origCheck = validateRoomImageDataUrl(String(originalDataUrl));
+    const genCheck = validateRoomImageDataUrl(String(generatedDataUrl));
+    if (!origCheck.valid || !origCheck.base64Data || !origCheck.mimeType || !genCheck.valid || !genCheck.base64Data || !genCheck.mimeType) {
+      res.status(400).json({ error: 'Invalid image payload.' });
+      return;
+    }
+
+    const existing = db.aiGeneratedDesigns.find(
+      (item) => item.id === record.id && item.userId === req.authUser!.sub
+    );
+    if (existing) {
+      res.json({ design: existing });
+      return;
+    }
+
+    const id = `aigen-${crypto.randomUUID().slice(0, 8)}`;
+    saveProtectedAiImage(id, 'original', origCheck.mimeType, Buffer.from(origCheck.base64Data, 'base64'));
+    saveProtectedAiImage(id, 'generated', genCheck.mimeType, Buffer.from(genCheck.base64Data, 'base64'));
+
+    const saved: AIGeneratedDesign = {
+      ...(record as AIGeneratedDesign),
+      id,
+      userId: req.authUser!.sub,
+      originalImage: `/api/ai/images/${id}/original`,
+      generatedImage: `/api/ai/images/${id}/generated`,
+      updatedAt: new Date().toISOString(),
+    };
+    db.aiGeneratedDesigns.unshift(saved);
+    saveDb(db);
+    res.status(201).json({ design: saved });
+  });
+
+  app.get('/api/ai/images/:id/:kind', requireAuth, (req: AuthedRequest, res) => {
+    const { id, kind } = req.params;
+    if (kind !== 'original' && kind !== 'generated') {
+      res.status(400).json({ error: 'Invalid image type.' });
+      return;
+    }
+    const db = getDb();
+    const record = db.aiGeneratedDesigns.find((r) => r.id === id);
+    if (!record) {
+      res.status(404).json({ error: 'AI design image not found.' });
+      return;
+    }
+
+    const userId = req.authUser!.sub;
+    const role = req.authUser!.role;
+    const designerProfile = db.designers.find((d) => d.userId === userId);
+    const assignedDesigner =
+      designerProfile &&
+      (db.bookings.some((b) => b.aiDesignId === id && b.designerId === designerProfile.id) ||
+        db.projects.some(
+          (p) =>
+            p.designerId === designerProfile.id &&
+            (p.aiOriginalPhotoUrl?.includes(id) || p.aiRedesignedPhotoUrl?.includes(id))
+        ));
+
+    if (record.userId !== userId && role !== 'admin' && !assignedDesigner) {
+      res.status(403).json({ error: 'You are not authorized to view this private room image.' });
+      return;
+    }
+
+    const fileData = readProtectedAiImage(id, kind);
+    if (!fileData) {
+      res.status(404).json({ error: 'Stored image file not found.' });
+      return;
+    }
+    res.setHeader('Content-Type', fileData.mimeType);
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.send(fileData.buffer);
+  });
+
+  app.delete('/api/ai/redesign/:id', requireAuth, (req: AuthedRequest, res) => {
+    const db = getDb();
+    const target = db.aiGeneratedDesigns.find((r) => r.id === req.params.id);
+    if (!target) {
+      res.status(404).json({ error: 'AI design record not found.' });
+      return;
+    }
+    if (target.userId !== req.authUser!.sub && req.authUser!.role !== 'admin') {
+      res.status(403).json({ error: 'Not authorized to delete this AI design.' });
+      return;
+    }
+    db.aiGeneratedDesigns = db.aiGeneratedDesigns.filter((r) => r.id !== req.params.id);
+    deleteProtectedAiImages(req.params.id);
+    saveDb(db);
+    res.json({ deleted: true });
+  });
+
   // ---------------- BOOKINGS, QUOTATIONS, PAYMENTS, PROJECTS ----------------
   app.get('/api/workspace', requireAuth, (req: AuthedRequest, res) => {
     const db = getDb();
@@ -631,6 +954,10 @@ async function startServer() {
     const favoriteIds = db.favorites[userId] ?? [];
     const savedDesigns = db.designs.filter((d) => favoriteIds.includes(d.id));
     const aiHistory = db.aiRecommendations.filter((a) => a.userId === userId);
+    const aiGeneratedDesigns =
+      role === 'admin'
+        ? db.aiGeneratedDesigns
+        : db.aiGeneratedDesigns.filter((a) => a.userId === userId);
 
     res.json({
       bookings,
@@ -641,6 +968,7 @@ async function startServer() {
       notifications,
       savedDesigns,
       aiHistory,
+      aiGeneratedDesigns,
       designerProfile,
     });
   });
@@ -663,6 +991,10 @@ async function startServer() {
       expectedCompletionDate,
       additionalRequirements = '',
       roomPhotoDataUrl,
+      aiDesignId,
+      aiOriginalPhotoUrl,
+      aiRedesignedPhotoUrl,
+      aiEstimatedCostBreakdown,
     } = req.body ?? {};
 
     if (!customerName || !contactNumber || !projectAddress || !designerId || !roomType) {
@@ -683,6 +1015,10 @@ async function startServer() {
       return;
     }
 
+    const linkedAiDesign = aiDesignId
+      ? db.aiGeneratedDesigns.find((a) => a.id === String(aiDesignId))
+      : undefined;
+
     const bookingCode = `RMF-2026-${Math.floor(1050 + Math.random() * 8900)}`;
     const newBooking: Booking = {
       id: `bkg-${crypto.randomUUID().slice(0, 8)}`,
@@ -694,7 +1030,11 @@ async function startServer() {
       projectAddress: String(projectAddress).trim(),
       city: String(city).trim(),
       designId: design?.id,
-      designName: design?.name || `${roomType} Custom Concept`,
+      designName:
+        design?.name ||
+        (linkedAiDesign
+          ? `${linkedAiDesign.interiorStyle} ${linkedAiDesign.roomCategory} (AI Concept)`
+          : `${roomType} Custom Concept`),
       designerId: designer.id,
       designerName: designer.name,
       roomType: String(roomType).trim(),
@@ -705,6 +1045,16 @@ async function startServer() {
       expectedCompletionDate: String(expectedCompletionDate || '2026-12-28'),
       additionalRequirements: String(additionalRequirements).trim(),
       roomPhotoDataUrl: roomPhotoDataUrl ? String(roomPhotoDataUrl) : undefined,
+      aiDesignId: linkedAiDesign?.id || (aiDesignId ? String(aiDesignId) : undefined),
+      aiOriginalPhotoUrl:
+        linkedAiDesign?.originalImage ||
+        (aiOriginalPhotoUrl ? String(aiOriginalPhotoUrl) : undefined),
+      aiRedesignedPhotoUrl:
+        linkedAiDesign?.generatedImage ||
+        (aiRedesignedPhotoUrl ? String(aiRedesignedPhotoUrl) : undefined),
+      aiEstimatedCostBreakdown: Array.isArray(aiEstimatedCostBreakdown)
+        ? aiEstimatedCostBreakdown
+        : linkedAiDesign?.costBreakdown,
       status: 'Pending Review',
       createdAt: new Date().toISOString(),
     };
@@ -829,6 +1179,8 @@ async function startServer() {
             designName: booking.designName || 'Custom Interior Project',
             designImageUrl:
               design?.imageUrl || '/src/assets/images/hero_emerald_living_1796233643815.jpg',
+            aiOriginalPhotoUrl: booking.aiOriginalPhotoUrl,
+            aiRedesignedPhotoUrl: booking.aiRedesignedPhotoUrl,
             projectAddress: booking.projectAddress,
             city: booking.city,
             startDate: booking.preferredStartDate,
@@ -1197,7 +1549,7 @@ async function startServer() {
         completedProjects: db.projects.filter((p) => p.progress === 100).length,
         pendingPayments,
         totalRevenue,
-        aiUsage: db.aiRecommendations.length + 14,
+        aiUsage: db.aiRecommendations.length + db.aiGeneratedDesigns.length + 14,
       },
       categoryPopularity,
       users: db.users.map(sanitizeUser),

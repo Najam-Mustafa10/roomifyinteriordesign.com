@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type {
+  AIGeneratedDesign,
+  AIRecommendationCostItem,
   AIRecommendationResult,
   Booking,
   Category,
@@ -37,6 +39,18 @@ export interface ToastItem {
   type: 'success' | 'error' | 'info';
 }
 
+export interface AIHandoffPayload {
+  aiDesignId?: string;
+  originalPhotoUrl: string;
+  redesignedPhotoUrl: string;
+  roomCategory: string;
+  interiorStyle: string;
+  budgetPKR: number;
+  roomDimensions: string;
+  additionalRequirements: string;
+  costBreakdown: AIRecommendationCostItem[];
+}
+
 export interface WorkspaceData {
   bookings: Booking[];
   quotations: Quotation[];
@@ -46,6 +60,7 @@ export interface WorkspaceData {
   notifications: NotificationItem[];
   savedDesigns: Design[];
   aiHistory: AIRecommendationResult[];
+  aiGeneratedDesigns: AIGeneratedDesign[];
   designerProfile?: Designer;
 }
 
@@ -80,6 +95,8 @@ interface RoomifyContextValue {
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
   dismissToast: (id: string) => void;
   loadingBootstrap: boolean;
+  pendingAiHandoff: AIHandoffPayload | null;
+  setPendingAiHandoff: (payload: AIHandoffPayload | null) => void;
 }
 
 const DEFAULT_SETTINGS: WebsiteSettings = {
@@ -102,6 +119,7 @@ const EMPTY_WORKSPACE: WorkspaceData = {
   notifications: [],
   savedDesigns: [],
   aiHistory: [],
+  aiGeneratedDesigns: [],
 };
 
 const RoomifyContext = createContext<RoomifyContextValue | null>(null);
@@ -194,6 +212,7 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [workspace, setWorkspace] = useState<WorkspaceData>(EMPTY_WORKSPACE);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [loadingBootstrap, setLoadingBootstrap] = useState(true);
+  const [pendingAiHandoff, setPendingAiHandoff] = useState<AIHandoffPayload | null>(null);
 
   const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
     const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -228,10 +247,11 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (!headers.has('Content-Type') && options.body) {
         headers.set('Content-Type', 'application/json');
       }
+      headers.set('X-Requested-With', 'XMLHttpRequest');
       if (token) {
         headers.set('Authorization', `Bearer ${token}`);
       }
-      const res = await fetch(url, { ...options, headers });
+      const res = await fetch(url, { ...options, headers, credentials: 'same-origin' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || `Request failed (${res.status})`);
@@ -244,7 +264,7 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const refreshBootstrap = useCallback(async () => {
     try {
       setLoadingBootstrap(true);
-      const res = await fetch('/api/bootstrap');
+      const res = await fetch('/api/bootstrap', { credentials: 'same-origin' });
       if (res.ok) {
         const data = await res.json();
         setCategories(data.categories || []);
@@ -267,8 +287,26 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     refreshBootstrap();
   }, [refreshBootstrap]);
 
+  // Restore session from HttpOnly cookie across full page refreshes
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/session', { credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { authenticated?: boolean; user?: User | null; favoriteIds?: string[] } | null) => {
+        if (!active || !data?.authenticated || !data.user) return;
+        setUser(data.user);
+        setFavoriteIds(data.favoriteIds || []);
+      })
+      .catch(() => {
+        // Not signed in yet
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const refreshWorkspace = useCallback(async () => {
-    if (!token) {
+    if (!token && !user) {
       setWorkspace(EMPTY_WORKSPACE);
       return;
     }
@@ -278,18 +316,18 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch {
       // ignore if signed out
     }
-  }, [apiFetch, token]);
+  }, [apiFetch, token, user]);
 
   useEffect(() => {
-    if (token) {
+    if (token || user) {
       refreshWorkspace();
     } else {
       setWorkspace(EMPTY_WORKSPACE);
     }
-  }, [token, refreshWorkspace]);
+  }, [token, user, refreshWorkspace]);
 
   const refreshMe = useCallback(async () => {
-    if (!token) return;
+    if (!token && !user) return;
     try {
       const data = await apiFetch<{ user: User; favoriteIds: string[] }>('/api/auth/me');
       setUser(data.user);
@@ -298,7 +336,7 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setToken(null);
       setUser(null);
     }
-  }, [apiFetch, token]);
+  }, [apiFetch, token, user]);
 
   const openAuthModal = useCallback((mode: 'login' | 'register' | 'forgot' = 'login') => {
     setAuthModalMode(mode);
@@ -312,7 +350,8 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       try {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
           body: JSON.stringify({ email, password }),
         });
         const data = await res.json();
@@ -339,7 +378,8 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       try {
         const res = await fetch('/api/auth/register', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
           body: JSON.stringify(payload),
         });
         const data = await res.json();
@@ -371,6 +411,11 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setUser(null);
     setFavoriteIds([]);
     setWorkspace(EMPTY_WORKSPACE);
+    fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    }).catch(() => {});
     showToast('You have signed out.', 'info');
     if (route.page === 'dashboard' || route.page === 'favorites') {
       navigate({ page: 'home' });
@@ -379,7 +424,7 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const toggleFavorite = useCallback(
     async (designId: string) => {
-      if (!user || !token) {
+      if (!user) {
         showToast('Please sign in to save favorite designs.', 'info');
         openAuthModal('login');
         return;
@@ -435,6 +480,8 @@ export const RoomifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         showToast,
         dismissToast,
         loadingBootstrap,
+        pendingAiHandoff,
+        setPendingAiHandoff,
       }}
     >
       {children}

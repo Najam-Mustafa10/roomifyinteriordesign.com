@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  AI_STYLE_OPTIONS,
+  buildInteriorRedesignPrompt,
   calculateQuotationTotal,
+  calculateRoomArea,
+  estimateRedesignCostBreakdown,
   filterAndSortDesigns,
   formatPKR,
   getMilestoneProgress,
@@ -151,4 +155,79 @@ test('matchDesignsForAI keeps same-category results ahead of out-of-category des
   });
   assert.equal(matched[0].categoryName, 'Living Room');
 });
+
+test('calculateRoomArea computes feet and meter area accurately', () => {
+  const ftResult = calculateRoomArea(15, 12, 'ft');
+  assert.equal(ftResult.area, 180);
+  assert.equal(ftResult.unitLabel, 'sq. ft.');
+  assert.equal(ftResult.sqFt, 180);
+
+  const mResult = calculateRoomArea(5, 4, 'm');
+  assert.equal(mResult.area, 20);
+  assert.equal(mResult.unitLabel, 'sq. m');
+  assert.ok(Math.abs(mResult.sqFt - 215.3) < 0.2);
+
+  const invalidResult = calculateRoomArea(-5, 0, 'ft');
+  assert.equal(invalidResult.area, 0);
+  assert.equal(invalidResult.sqFt, 0);
+});
+
+test('AI_STYLE_OPTIONS includes all required interior styles', () => {
+  const names = AI_STYLE_OPTIONS.map((s) => s.name);
+  for (const required of ['Modern', 'Luxury', 'Minimalist', 'Scandinavian', 'Bohemian', 'Industrial', 'Traditional']) {
+    assert.ok(names.includes(required), `Missing required style: ${required}`);
+  }
+});
+
+test('buildInteriorRedesignPrompt preserves structural layout and blocks new doors/windows/mirrors', () => {
+  const prompt = buildInteriorRedesignPrompt({
+    roomCategory: 'TV Lounge',
+    selectedStyle: 'Traditional',
+    customerBudget: 85000,
+    roomDimensions: '15 ft x 12 ft (180 sq. ft.), ceiling 10 ft',
+    selectedColors: 'Deep Forest Green, Warm Cream, Gold',
+    customRequirements: 'Keep wooden window frame and add cozy corner rug',
+    preserveFurniture: true,
+    variationTier: 'budget',
+    architecturalLock: '- Windows/Doors/Ceiling observed: 1 left wooden door, 1 rear window, flat plaster ceiling',
+    visionDecorHighlights: 'Sheer linen curtains on ceiling track; warm 2700K cove strip lighting',
+  });
+
+  assert.match(prompt, /Room Type: TV Lounge/);
+  assert.match(prompt, /Interior Style To Apply Through Decor: Traditional/);
+  assert.match(prompt, /PKR 85,000/);
+  assert.match(prompt, /Keep existing main furniture pieces in place/);
+  assert.match(prompt, /Budget-Friendly Decoration/);
+  assert.match(prompt, /1 left wooden door, 1 rear window/);
+  assert.match(prompt, /Sheer linen curtains on ceiling track/);
+  assert.match(prompt, /preserve all existing walls, wall angles, corners, ceiling structure/i);
+  assert.match(prompt, /NEVER add new doors, new windows, mirrors/i);
+  assert.match(prompt, /Decorate the existing empty spaces and walls/i);
+  assert.match(prompt, /no text overlays or watermarks/i);
+});
+
+test('estimateRedesignCostBreakdown sums 9 cost items and flags budget overages', () => {
+  const budgetRun = estimateRedesignCostBreakdown({
+    budgetPKR: 100000,
+    roomCategory: 'Bedroom',
+    variationTier: 'budget',
+    matchedDesigns: sampleDesigns,
+  });
+  assert.equal(budgetRun.breakdown.length, 9);
+  const budgetSum = budgetRun.breakdown.reduce((acc, row) => acc + row.estimatedCostPKR, 0);
+  assert.equal(budgetRun.totalEstimatedPKR, budgetSum);
+  assert.equal(budgetRun.exceedsBudget, false);
+
+  const premiumRun = estimateRedesignCostBreakdown({
+    budgetPKR: 100000,
+    roomCategory: 'Living Room',
+    variationTier: 'premium',
+    matchedDesigns: sampleDesigns,
+  });
+  assert.equal(premiumRun.breakdown.length, 9);
+  const premiumSum = premiumRun.breakdown.reduce((acc, row) => acc + row.estimatedCostPKR, 0);
+  assert.equal(premiumRun.totalEstimatedPKR, premiumSum);
+  assert.equal(premiumRun.exceedsBudget, true);
+});
+
 

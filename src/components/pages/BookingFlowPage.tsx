@@ -5,6 +5,7 @@ import { INTERIOR_STYLES, formatPKR } from '../../utils/roomify';
 import { useRoomify } from '../../context/RoomifyContext';
 import { DesignImage } from '../ui/DesignImage';
 import { DesignerAvatar } from '../ui/DesignerAvatar';
+import { ProtectedImage } from '../ui/ProtectedImage';
 
 export const BookingFlowPage: React.FC<{
   initialDesignId?: string;
@@ -20,9 +21,11 @@ export const BookingFlowPage: React.FC<{
     refreshWorkspace,
     navigate,
     showToast,
+    pendingAiHandoff,
+    setPendingAiHandoff,
   } = useRoomify();
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(pendingAiHandoff ? 2 : 1);
   const [allDesigns, setAllDesigns] = useState<Design[]>(featuredDesigns);
   const [selectedDesignId, setSelectedDesignId] = useState<string>(initialDesignId || '');
   const [selectedDesignerId, setSelectedDesignerId] = useState<string>(
@@ -86,6 +89,19 @@ export const BookingFlowPage: React.FC<{
     }
   }, [selectedDesign]);
 
+  useEffect(() => {
+    if (pendingAiHandoff) {
+      setRoomType(pendingAiHandoff.roomCategory || 'TV Lounge');
+      const allowedStyle = INTERIOR_STYLES.includes(pendingAiHandoff.interiorStyle as InteriorStyle)
+        ? (pendingAiHandoff.interiorStyle as InteriorStyle)
+        : 'Modern';
+      setInteriorStyle(allowedStyle);
+      setBudgetPKR(String(pendingAiHandoff.budgetPKR || 50000));
+      setRoomDimensions(pendingAiHandoff.roomDimensions || '12 x 14 ft');
+      setAdditionalRequirements(pendingAiHandoff.additionalRequirements || '');
+    }
+  }, [pendingAiHandoff]);
+
   const handleSubmitBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -116,10 +132,19 @@ export const BookingFlowPage: React.FC<{
           preferredStartDate,
           expectedCompletionDate,
           additionalRequirements,
+          ...(pendingAiHandoff
+            ? {
+                aiDesignId: pendingAiHandoff.aiDesignId,
+                aiOriginalPhotoUrl: pendingAiHandoff.originalPhotoUrl,
+                aiRedesignedPhotoUrl: pendingAiHandoff.redesignedPhotoUrl,
+                aiEstimatedCostBreakdown: pendingAiHandoff.costBreakdown,
+              }
+            : {}),
         }),
       });
       setCreatedBookingId(data.booking.id);
       setCreatedBookingCode(data.booking.bookingCode);
+      setPendingAiHandoff(null);
       await refreshWorkspace();
       setStep(4);
       showToast(`Booking ${data.booking.bookingCode} submitted!`, 'success');
@@ -164,6 +189,44 @@ export const BookingFlowPage: React.FC<{
           Book Your Interior Design Project
         </h1>
       </div>
+
+      {pendingAiHandoff && step !== 4 && (
+        <div className="mb-6 bg-white rounded-2xl border border-[#C6A66B] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="w-16 h-12 rounded-lg overflow-hidden border border-[#12372A]/15">
+                <ProtectedImage
+                  src={pendingAiHandoff.originalPhotoUrl}
+                  alt="Original Room Concept"
+                />
+              </div>
+              <div className="w-16 h-12 rounded-lg overflow-hidden border border-[#C6A66B]">
+                <ProtectedImage
+                  src={pendingAiHandoff.redesignedPhotoUrl}
+                  alt="AI Redesigned Concept"
+                />
+              </div>
+            </div>
+            <div className="text-xs">
+              <p className="font-semibold text-[#436850]">AI Redesign Concept Attached</p>
+              <p className="font-display text-base font-bold text-[#12372A]">
+                {pendingAiHandoff.interiorStyle} {pendingAiHandoff.roomCategory} ·{' '}
+                {formatPKR(pendingAiHandoff.budgetPKR)}
+              </p>
+              <p className="text-[#222222]/70">
+                Both original & AI-redesigned photos will be shared directly with your selected designer.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPendingAiHandoff(null)}
+            className="text-xs font-semibold text-red-700 hover:underline self-start sm:self-center shrink-0 cursor-pointer"
+          >
+            Detach AI Concept
+          </button>
+        </div>
+      )}
 
       {/* Stepper */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">

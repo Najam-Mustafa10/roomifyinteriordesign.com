@@ -182,6 +182,10 @@ export interface Booking {
   expectedCompletionDate: string;
   additionalRequirements: string;
   roomPhotoDataUrl?: string;
+  aiDesignId?: string;
+  aiOriginalPhotoUrl?: string;
+  aiRedesignedPhotoUrl?: string;
+  aiEstimatedCostBreakdown?: AIRecommendationCostItem[];
   status: BookingStatus;
   createdAt: string;
 }
@@ -207,6 +211,8 @@ export interface Project {
   designId?: string;
   designName: string;
   designImageUrl: string;
+  aiOriginalPhotoUrl?: string;
+  aiRedesignedPhotoUrl?: string;
   projectAddress: string;
   city: string;
   startDate: string;
@@ -279,6 +285,26 @@ export interface AIRecommendationCostItem {
   estimatedCostPKR: number;
 }
 
+export interface PollinationsRoomAnalysis {
+  identifiedRoomType: string;
+  observedFurniture: string[];
+  observedWallColors: string[];
+  observedLighting: string;
+  observedWindowsAndDoors: string;
+  availableSpaceSummary: string;
+  summary: string;
+  roomAnalysis: string;
+  recommendedStyle: string;
+  wallColors: ColorSwatch[];
+  furnitureSuggestions: string[];
+  lightingSuggestions: string[];
+  curtainsSuggestions: string[];
+  decorSuggestions: string[];
+  spaceSavingIdeas: string[];
+  lowCostDecorIdeas: string[];
+  improvements: string[];
+}
+
 export interface AIRecommendationResult {
   id: string;
   userId?: string;
@@ -290,13 +316,15 @@ export interface AIRecommendationResult {
   requirements: string;
   hasUploadedPhoto: boolean;
   uploadedPhotoPreview?: string;
-  source: 'gemini-ai' | 'database-fallback';
+  source: 'pollinations-ai' | 'database-fallback';
   summary: string;
   roomAnalysis: string;
   recommendedStyle: string;
   wallColors: ColorSwatch[];
   furnitureSuggestions: string[];
   lightingSuggestions: string[];
+  curtainsSuggestions?: string[];
+  decorSuggestions?: string[];
   spaceSavingIdeas: string[];
   lowCostDecorIdeas: string[];
   costBreakdown: AIRecommendationCostItem[];
@@ -306,6 +334,38 @@ export interface AIRecommendationResult {
   safetyNotice: string;
   matchedDesigns: Design[];
   createdAt: string;
+}
+
+export interface AIGeneratedDesign {
+  id: string;
+  userId?: string;
+  originalImage: string;
+  generatedImage: string;
+  roomCategory: string;
+  interiorStyle: string;
+  budget: number;
+  estimatedCost: number;
+  exceedsBudget: boolean;
+  costBreakdown: AIRecommendationCostItem[];
+  roomLength?: number;
+  roomWidth?: number;
+  ceilingHeight?: number;
+  measurementUnit: 'ft' | 'm';
+  roomAreaLabel?: string;
+  colorPreferences: string;
+  preserveFurniture: boolean;
+  customRequirements: string;
+  variationTier: 'budget' | 'standard' | 'premium';
+  generationPrompt: string;
+  generationStatus: 'completed' | 'failed';
+  provider: 'pollinations-klein' | 'pollinations-kontext' | 'pollinations-mai';
+  providerModel?: string;
+  providerRequestId?: string;
+  roomAnalysis?: PollinationsRoomAnalysis;
+  errorMessage?: string;
+  matchedDesigns: Design[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ContactMessage {

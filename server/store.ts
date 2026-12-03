@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
+  AIGeneratedDesign,
   AIRecommendationResult,
   AuditLog,
   Booking,
@@ -60,6 +61,7 @@ export interface RoomifyDatabase {
   notifications: NotificationItem[];
   reviews: Review[];
   aiRecommendations: AIRecommendationResult[];
+  aiGeneratedDesigns: AIGeneratedDesign[];
   contactMessages: ContactMessage[];
   newsletterSubscribers: string[];
   passwordResets: PasswordResetRecord[];
@@ -213,6 +215,7 @@ function createSeedDatabase(): RoomifyDatabase {
     notifications: SEED_NOTIFICATIONS,
     reviews: SEED_REVIEWS,
     aiRecommendations: [],
+    aiGeneratedDesigns: [],
     contactMessages: SEED_CONTACT_MESSAGES,
     newsletterSubscribers: ['ayesha.customer@roomify.pk'],
     passwordResets: [],
@@ -233,6 +236,9 @@ export function getDb(): RoomifyDatabase {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
       const parsed = JSON.parse(raw) as RoomifyDatabase;
       if (parsed && Array.isArray(parsed.designs) && Array.isArray(parsed.users)) {
+        if (!Array.isArray(parsed.aiGeneratedDesigns)) {
+          parsed.aiGeneratedDesigns = [];
+        }
         cachedDb = parsed;
         return cachedDb;
       }

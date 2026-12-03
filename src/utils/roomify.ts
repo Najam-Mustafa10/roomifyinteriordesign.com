@@ -189,3 +189,205 @@ export function matchDesignsForAI(
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, limit).map((s) => s.design);
 }
+
+export type RedesignVariationTier = 'budget' | 'standard' | 'premium';
+
+export const AI_ROOM_CATEGORIES: ReadonlyArray<string> = [
+  'Bedroom',
+  'Living Room',
+  'TV Lounge',
+  'Kitchen',
+  'Gaming Room',
+  'Bathroom',
+  'Dining Room',
+  'Drawing Room',
+  'Home Office',
+  'Study Room',
+  'Kids Room',
+];
+
+export const AI_STYLE_OPTIONS: ReadonlyArray<{
+  name: string;
+  subtitle: string;
+  imageUrl: string;
+}> = [
+  {
+    name: 'Modern',
+    subtitle: 'Clean timber lines & warm ambient glow',
+    imageUrl: '/src/assets/images/hero_emerald_living_1796233643815.jpg',
+  },
+  {
+    name: 'Luxury',
+    subtitle: 'Marble surfaces, brass trims & velvet seating',
+    imageUrl: '/src/assets/images/hero_emerald_living_1796233643815.jpg',
+  },
+  {
+    name: 'Minimalist',
+    subtitle: 'Calm uncluttered walls & open floor flow',
+    imageUrl: '/src/assets/images/design_scandinavian_bedroom_1796233642787.jpg',
+  },
+  {
+    name: 'Scandinavian',
+    subtitle: 'Light oak finishes, soft fabrics & daylight',
+    imageUrl: '/src/assets/images/design_scandinavian_bedroom_1796233642787.jpg',
+  },
+  {
+    name: 'Bohemian',
+    subtitle: 'Woven textiles, greenery, rattan & warm textures',
+    imageUrl: '/src/assets/images/design_tv_lounge_1796233645555.jpg',
+  },
+  {
+    name: 'Industrial',
+    subtitle: 'Matte black steel, brick warmth & walnut',
+    imageUrl: '/src/assets/images/design_home_office_1796233645013.jpg',
+  },
+  {
+    name: 'Traditional',
+    subtitle: 'Carved Sheesham wood, warm brass & classic craft',
+    imageUrl: '/src/assets/images/design_modular_kitchen_1796233645060.jpg',
+  },
+  {
+    name: 'Classic',
+    subtitle: 'Wainscoting panels & timeless symmetry',
+    imageUrl: '/src/assets/images/design_modular_kitchen_1796233645060.jpg',
+  },
+  {
+    name: 'Contemporary',
+    subtitle: 'Layered textures & tailored neutral tones',
+    imageUrl: '/src/assets/images/design_tv_lounge_1796233645555.jpg',
+  },
+  {
+    name: 'AI Recommended',
+    subtitle: 'Tailored to your room lighting & budget',
+    imageUrl: '/src/assets/images/design_outdoor_bath_1796233645573.jpg',
+  },
+];
+
+export function calculateRoomArea(
+  length: number,
+  width: number,
+  unit: 'ft' | 'm'
+): { area: number; unitLabel: string; sqFt: number } {
+  const safeL = Number.isFinite(length) && length > 0 ? length : 0;
+  const safeW = Number.isFinite(width) && width > 0 ? width : 0;
+  const rawArea = Math.round(safeL * safeW * 100) / 100;
+  const sqFt = unit === 'm' ? Math.round(rawArea * 10.7639 * 10) / 10 : Math.round(rawArea * 10) / 10;
+  return {
+    area: rawArea,
+    unitLabel: unit === 'm' ? 'sq. m' : 'sq. ft.',
+    sqFt,
+  };
+}
+
+export function buildInteriorRedesignPrompt(params: {
+  roomCategory: string;
+  selectedStyle: string;
+  customerBudget: number;
+  roomDimensions: string;
+  selectedColors: string;
+  customRequirements: string;
+  preserveFurniture: boolean;
+  variationTier?: RedesignVariationTier;
+  visionDecorHighlights?: string;
+  architecturalLock?: string;
+}): string {
+  const tierGuidance =
+    params.variationTier === 'budget'
+      ? 'Variation Tier: Budget-Friendly Decoration — focus on tasteful wall paint refresh, cushion/throw updates, affordable rugs, warm lamps, framed wall art, and plants while reusing existing primary furniture.'
+      : params.variationTier === 'premium'
+        ? 'Variation Tier: Premium Decoration — apply curated designer furniture in empty spaces, bespoke decorative wall panels on existing flat walls, layered warm lighting, plush rugs, and refined drapery on existing windows only.'
+        : 'Variation Tier: Standard Decoration — apply balanced furniture additions, subtle wall art/paneling, warm lighting, rugs, cushions, and indoor plants tailored to the existing space.';
+
+  const archLockBlock = params.architecturalLock
+    ? `\nExact Original Room Geometry & Openings To Keep Identical:\n${params.architecturalLock}\n`
+    : '';
+
+  const visionLine = params.visionDecorHighlights
+    ? `\nDecor Additions Tailored To Empty Spaces In This Photo:\n${params.visionDecorHighlights}\n`
+    : '';
+
+  const furnitureRule = params.preserveFurniture
+    ? 'Keep existing main furniture pieces in place and refresh/complement them with matching cushions, throws, rugs, side tables, plants, and artwork in surrounding open spaces.'
+    : 'You may update or place sofas, chairs, coffee/side tables, rugs, and movable furniture neatly within the existing floor area without blocking any door, window, or walkway.';
+
+  return `EDIT THIS EXACT ORIGINAL ROOM PHOTOGRAPH IN PLACE. Use the uploaded room photo as the strict visual and structural reference. Do NOT regenerate a different room.
+
+CRITICAL PRESERVATION RULES (MUST NOT VIOLATE):
+1. Keep the exact original room 100% intact: preserve all existing walls, wall angles, corners, ceiling structure, floor layout, room proportions, and exact camera angle/perspective.
+2. Preserve every existing door, window, archway, beam, and architectural opening in its exact original position, shape, and count.
+3. NEVER add new doors, new windows, mirrors, skylights, glass partitions, alcoves, staircases, or extra architectural features that do not exist in the original photo.
+4. NEVER remove, move, replace, or break existing walls or alter the room layout.
+5. Decorate the existing empty spaces and walls — do NOT rebuild or remodel the architecture of the room.
+${archLockBlock}
+ALLOWED INTERIOR DECORATION IMPROVEMENTS ONLY:
+- Room Type: ${params.roomCategory}
+- Interior Style To Apply Through Decor: ${params.selectedStyle}
+- Budget Guidance: PKR ${Math.round(params.customerBudget).toLocaleString('en-US')} (keep elements practical and realistic for Pakistan)
+- Room Scale Reference: ${params.roomDimensions || 'Match exact scale visible in the uploaded photo'}
+- Palette Accents: ${params.selectedColors || 'Balanced warm neutral tones'}
+- Furniture Rule: ${furnitureRule}
+- Allowed Additions & Updates:
+  * Sofa, accent chairs, coffee/side tables, rugs, and movable furniture fitted into existing open floor zones.
+  * Wall decoration, framed artwork, decorative wall molding/panels, or slatted wood accents applied cleanly onto existing blank wall surfaces (without changing wall positions).
+  * Suitable wall color/paint refresh on existing walls while preserving trim, doors, and window frames.
+  * Curtains or blinds ONLY over windows that already exist in the original photo (never place curtains over blank walls), plus cushions, indoor plants, lamps, warm lighting, and tasteful accessories.
+- Customer Decor Notes: ${params.customRequirements || 'Tasteful, cohesive decoration of empty spaces and walls'}
+- ${tierGuidance}
+${visionLine}
+PHOTOREALISTIC CONSISTENCY:
+The final image must unmistakably look like a realistic interior decoration of the SAME original room photographed from the exact same spot, matching original daylight direction and natural shadows. No mirrors, no added windows or doors, no architectural remodeling, no distorted furniture, no text overlays or watermarks.`;
+}
+
+export function estimateRedesignCostBreakdown(params: {
+  budgetPKR: number;
+  roomCategory: string;
+  variationTier: RedesignVariationTier;
+  matchedDesigns?: ReadonlyArray<Design>;
+}): {
+  breakdown: { item: string; estimatedCostPKR: number }[];
+  totalEstimatedPKR: number;
+  exceedsBudget: boolean;
+} {
+  const targetBudget = Math.max(15000, Math.round(params.budgetPKR || 50000));
+  const multiplier =
+    params.variationTier === 'budget' ? 0.85 : params.variationTier === 'premium' ? 1.25 : 1.0;
+
+  const avgCatalogFee =
+    params.matchedDesigns && params.matchedDesigns.length > 0
+      ? Math.round(
+          params.matchedDesigns.reduce((s, d) => s + (d.designerFee || 5000), 0) /
+            params.matchedDesigns.length
+        )
+      : Math.round(Math.min(18000, Math.max(3500, targetBudget * 0.1)));
+
+  const base = Math.round(targetBudget * multiplier);
+  const paint = Math.round(base * 0.12);
+  const furniture = Math.round(base * 0.28);
+  const lighting = Math.round(base * 0.1);
+  const curtains = Math.round(base * 0.08);
+  const flooring = Math.round(base * 0.11);
+  const decor = Math.round(base * 0.08);
+  const materials = Math.round(base * 0.1);
+  const labor = Math.round(base * 0.08);
+  const consultation = Math.max(3000, Math.min(25000, Math.round(avgCatalogFee * multiplier)));
+
+  const breakdown = [
+    { item: 'Wall Paint Cost', estimatedCostPKR: paint },
+    { item: `${params.roomCategory} Furniture Cost`, estimatedCostPKR: furniture },
+    { item: 'Lighting Cost', estimatedCostPKR: lighting },
+    { item: 'Curtains & Blinds Cost', estimatedCostPKR: curtains },
+    { item: 'Flooring & Rugs Cost', estimatedCostPKR: flooring },
+    { item: 'Decorative Accessories', estimatedCostPKR: decor },
+    { item: 'Materials & Wall Panels', estimatedCostPKR: materials },
+    { item: 'Labor & Installation Cost', estimatedCostPKR: labor },
+    { item: 'Designer Consultation Charges', estimatedCostPKR: consultation },
+  ];
+
+  const totalEstimatedPKR = breakdown.reduce((sum, r) => sum + r.estimatedCostPKR, 0);
+  return {
+    breakdown,
+    totalEstimatedPKR,
+    exceedsBudget: totalEstimatedPKR > targetBudget,
+  };
+}
+
